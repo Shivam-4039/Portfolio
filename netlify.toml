@@ -1,0 +1,10 @@
+[build]
+  # This is the command that Netlify will run to build your Vite project
+  command = "npm run build"
+  
+  # This is the directory that Vite outputs the production build to
+  publish = "dist"
+
+[build.environment]
+  # Using a modern Node.js version is recommended for Vite
+  NODE_VERSION = "20"
