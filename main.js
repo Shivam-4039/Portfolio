@@ -27,43 +27,63 @@ camera.position.set(0, 0, 40);
 // --- Colors ---
 const NEON_GREEN = 0x39FF14;
 
-// --- Central Wireframe Geometric Shape (Icosahedron) ---
-const icosahedronGeometry = new THREE.IcosahedronGeometry(10, 1);
-const icosahedronMaterial = new THREE.MeshBasicMaterial({ 
-  color: NEON_GREEN, 
-  wireframe: true,
-  transparent: true,
-  opacity: 0.9,
-});
-const icosahedron = new THREE.Mesh(icosahedronGeometry, icosahedronMaterial);
-scene.add(icosahedron);
+// Multi-colored palette for stars and rings
+const starColors = [
+  new THREE.Color(0xffff00), // yellow
+  new THREE.Color(0x0088ff), // light blue
+  new THREE.Color(0xff0000), // red
+  new THREE.Color(0xff69b4), // pink
+  new THREE.Color(0xffffff)  // white
+];
 
-// Add an inner solid structure just to give it depth
-const innerGeometry = new THREE.IcosahedronGeometry(9, 0);
-const innerMaterial = new THREE.MeshBasicMaterial({ 
-  color: 0x051a05, 
+// --- Calming Concentric Hover Rings ---
+const ringsGroup = new THREE.Group();
+
+const ringMaterial = new THREE.MeshBasicMaterial({
+  color: new THREE.Color(0xffff00), // Initial color
   transparent: true,
-  opacity: 0.4 
+  opacity: 0.5, // Soft, glowing but not overpowering
 });
-const innerMesh = new THREE.Mesh(innerGeometry, innerMaterial);
-icosahedron.add(innerMesh);
+
+// Soft, minimalist thin hoops
+const outerRing = new THREE.Mesh(new THREE.TorusGeometry(11, 0.04, 16, 100), ringMaterial);
+const middleRing = new THREE.Mesh(new THREE.TorusGeometry(8, 0.04, 16, 100), ringMaterial);
+const innerRing = new THREE.Mesh(new THREE.TorusGeometry(5, 0.04, 16, 100), ringMaterial);
+
+// Give them beautiful initial offsets
+outerRing.rotation.x = Math.PI / 3;
+middleRing.rotation.y = Math.PI / 4;
+innerRing.rotation.x = -Math.PI / 6;
+
+ringsGroup.add(outerRing, middleRing, innerRing);
+scene.add(ringsGroup);
 
 // --- Starfield (2000 Particles) ---
 const particlesGeometry = new THREE.BufferGeometry();
 const particlesCount = 2000;
 const posArray = new Float32Array(particlesCount * 3);
+const colorsArray = new Float32Array(particlesCount * 3);
 
-// Create random particle distribution
-for(let i = 0; i < particlesCount * 3; i++) {
+// Create random particle distribution and colors
+for(let i = 0; i < particlesCount; i++) {
   // Spread particles out along XYZ
-  posArray[i] = (Math.random() - 0.5) * 150;
+  posArray[i * 3] = (Math.random() - 0.5) * 150;
+  posArray[i * 3 + 1] = (Math.random() - 0.5) * 150;
+  posArray[i * 3 + 2] = (Math.random() - 0.5) * 150;
+  
+  // Apply random star color
+  const randColor = starColors[Math.floor(Math.random() * starColors.length)];
+  colorsArray[i * 3] = randColor.r;
+  colorsArray[i * 3 + 1] = randColor.g;
+  colorsArray[i * 3 + 2] = randColor.b;
 }
 
 particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
 
 const particlesMaterial = new THREE.PointsMaterial({
   size: 0.15,
-  color: 0x88ff88,
+  vertexColors: true,
   transparent: true,
   opacity: 0.8,
   blending: THREE.AdditiveBlending
@@ -107,9 +127,9 @@ document.addEventListener('mousemove', (event) => {
 // --- Scroll Mechanic ---
 function moveCamera() {
   const t = document.body.getBoundingClientRect().top;
-  
-  // Rotate the big shape slightly on scroll as well
-  icosahedron.rotation.z += 0.005;
+
+  // Gently rotate rings on scroll instead of moving their physical Y position
+  ringsGroup.rotation.z += 0.005;
 
   // Camera flies forward through the field.
   // When t = 0 (top), Z is 40. As we scroll down, t is negative, Z decreases.
@@ -157,9 +177,28 @@ function animate() {
   targetX = mouseX * 0.0005;
   targetY = mouseY * 0.0005;
 
-  // LERP towards base + target rotation for the geometric shape
-  icosahedron.rotation.y += 0.05 * ((baseRotationY + targetX) - icosahedron.rotation.y);
-  icosahedron.rotation.x += 0.05 * ((baseRotationX + targetY) - icosahedron.rotation.x);
+  // Elegant, serene autonomous rotations
+  outerRing.rotation.y += 0.001;
+  outerRing.rotation.z += 0.0005;
+  
+  middleRing.rotation.x += 0.0015;
+  middleRing.rotation.y += 0.001;
+  
+  innerRing.rotation.z -= 0.002;
+  innerRing.rotation.x -= 0.001;
+
+  // Extremely subtle LERP mouse sway (very smooth)
+  ringsGroup.rotation.y += 0.02 * (targetX - ringsGroup.rotation.y);
+  ringsGroup.rotation.x += 0.02 * (targetY - ringsGroup.rotation.x);
+
+  // Slow calming color fade over the starColors palette
+  const colorSpeed = 0.08; // Decreased dramatically for extremely subtle fading
+  const colorTime = elapsedTime * colorSpeed;
+  const currIndex = Math.floor(colorTime) % starColors.length;
+  const nextIndex = (currIndex + 1) % starColors.length;
+  const lerpAlpha = colorTime - Math.floor(colorTime);
+  
+  ringMaterial.color.copy(starColors[currIndex]).lerp(starColors[nextIndex], lerpAlpha);
 
   // Particles perpetual rotation
   particleMesh.rotation.y = -0.005 * elapsedTime;
@@ -209,3 +248,29 @@ contactForm.addEventListener('submit', (event) => {
   connectModal.classList.add('hidden');
   contactForm.reset();
 });
+
+// --- Mouse Wheel & Arrow Support for Horizontal Slider ---
+const projectList = document.querySelector('.project-list');
+if (projectList) {
+  projectList.addEventListener('wheel', (evt) => {
+    if (evt.deltaY !== 0) {
+      evt.preventDefault();
+      projectList.scrollLeft += evt.deltaY;
+    }
+  });
+}
+
+const leftArrow = document.querySelector('.left-arrow');
+const rightArrow = document.querySelector('.right-arrow');
+
+if (leftArrow && rightArrow && projectList) {
+  leftArrow.addEventListener('click', () => {
+    // Scroll roughly 1 card width backward
+    projectList.scrollBy({ left: -360, behavior: 'smooth' }); 
+  });
+  
+  rightArrow.addEventListener('click', () => {
+    // Scroll roughly 1 card width forward
+    projectList.scrollBy({ left: 360, behavior: 'smooth' });
+  });
+}

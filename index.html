@@ -19,27 +19,65 @@
         </div>
       </section>
 
-      <section id="about" class="section right">
-        <div class="content">
-          <h2>About Me</h2>
-          <p>I am Shivam Aditya Singh. I am learning AIML to create better AI assistants for people.</p>
-          <div class="tags">
-            <span class="tag">Python</span>
-            <span class="tag">C</span>
-            <span class="tag">React</span>
-            <span class="tag">Javascript</span>
-            <span class="tag">HTML</span>
-            <span class="tag">CSS</span>
-            <span class="tag">Node.JS</span>
+      <section id="about" class="section center">
+        <div class="about-wrapper">
+          <div class="flip-card-container">
+            <div class="flip-card-inner">
+              <div class="card-front">
+                <img src="./assets/profile.png" alt="Shivam Aditya Singh" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block;" />
+              </div>
+              <div class="card-back" style="flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem; padding: 2rem; text-align: left; text-transform: none; letter-spacing: normal;">
+                <!-- Location -->
+                <div style="display: flex; flex-direction: row; gap: 1rem; align-items: center;">
+                  <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="color: var(--neon-green); flex-shrink: 0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  <span style="font-weight: 600; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.4;">India</span>
+                </div>
+
+                <!-- Education -->
+                <div style="display: flex; flex-direction: row; gap: 1rem; align-items: center;">
+                  <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="color: var(--neon-green); flex-shrink: 0;"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                  <span style="font-weight: 600; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.4;">Manav Rachna University</span>
+                </div>
+
+                <!-- Status -->
+                <div style="display: flex; flex-direction: row; gap: 1rem; align-items: center;">
+                  <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="color: var(--neon-green); flex-shrink: 0;"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                  <span style="font-weight: 600; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.4;">Open for Opportunities</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="about-text-content">
+            <h2>About Me</h2>
+            <p>I am Shivam Aditya Singh. I am learning AIML to create better AI assistants for people.</p>
+            <div class="tags">
+              <span class="tag">Python</span>
+              <span class="tag">C</span>
+              <span class="tag">React</span>
+              <span class="tag">Javascript</span>
+              <span class="tag">HTML</span>
+              <span class="tag">CSS</span>
+              <span class="tag">Node.JS</span>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="work" class="section">
-        <div class="content">
+        <div class="content work-content">
           <h2>Selected Work</h2>
-          <div class="project-list">
-            <a href="https://librarymru.netlify.app/" target="_blank" class="project-link">
+          <div class="slider-wrapper">
+            <button class="slider-arrow left-arrow" aria-label="Scroll left">&#10094;</button>
+            <button class="slider-arrow right-arrow" aria-label="Scroll right">&#10095;</button>
+            
+            <div class="project-list">
+              <div class="project-card">
+              <div class="project-popup">
+                <div class="project-screenshot" style="padding: 0; overflow: hidden; border: none;">
+                  <img src="./assets/library.png" alt="Library Management System" style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;" />
+                </div>
+                <p class="project-popup-desc">A comprehensive library management system with user and admin roles.</p>
+              </div>
               <div class="project-info">
                 <h3>Library</h3>
                 <div class="tags">
@@ -47,9 +85,20 @@
                   <span class="tag">CSS</span>
                   <span class="tag">JS</span>
                 </div>
+                <div class="card-actions" style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                  <a href="https://github.com/Shivam-4039/lib_ms" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">View Code</a>
+                  <a href="https://librarymru.netlify.app/" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">Visit Site</a>
+                </div>
               </div>
-            </a>
-            <a href="https://theculinedit.netlify.app/" target="_blank" class="project-link">
+            </div>
+
+            <div class="project-card">
+              <div class="project-popup">
+                <div class="project-screenshot" style="padding: 0; overflow: hidden; border: none;">
+                  <img src="./assets/food_delivery.png" alt="Food delivery" style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;" />
+                </div>
+                <p class="project-popup-desc">A responsive food delivery interface with interactive menu items.</p>
+              </div>
               <div class="project-info">
                 <h3>Food delivery</h3>
                 <div class="tags">
@@ -57,9 +106,20 @@
                   <span class="tag">CSS</span>
                   <span class="tag">JS</span>
                 </div>
+                <div class="card-actions" style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                  <a href="https://github.com/Shivam-4039/food-delivery" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">View Code</a>
+                  <a href="https://theculinedit.netlify.app/" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">Visit Site</a>
+                </div>
               </div>
-            </a>
-            <a href="https://aquizz.netlify.app/" target="_blank" class="project-link">
+            </div>
+
+            <div class="project-card">
+              <div class="project-popup">
+                <div class="project-screenshot" style="padding: 0; overflow: hidden; border: none;">
+                  <img src="./assets/quiz.png" alt="Quiz App" style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;" />
+                </div>
+                <p class="project-popup-desc">An interactive quiz application with real-time score tracking.</p>
+              </div>
               <div class="project-info">
                 <h3>Quiz</h3>
                 <div class="tags">
@@ -67,9 +127,20 @@
                   <span class="tag">CSS</span>
                   <span class="tag">JS</span>
                 </div>
+                <div class="card-actions" style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                  <a href="https://github.com/Shivam-4039/AI-quiz" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">View Code</a>
+                  <a href="https://aquizz.netlify.app/" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">Visit Site</a>
+                </div>
               </div>
-            </a>
-            <a href="https://jolly-druid-d92d2c.netlify.app/" target="_blank" class="project-link">
+            </div>
+
+            <div class="project-card">
+              <div class="project-popup">
+                <div class="project-screenshot" style="padding: 0; overflow: hidden; border: none;">
+                  <img src="./assets/resume_parser.png" alt="Resume parser" style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;" />
+                </div>
+                <p class="project-popup-desc">An intelligent tool for parsing and extracting data from resumes.</p>
+              </div>
               <div class="project-info">
                 <h3>Resume parser</h3>
                 <div class="tags">
@@ -78,9 +149,13 @@
                   <span class="tag">JS</span>
                   <span class="tag">JSON</span>
                 </div>
+                <div class="card-actions" style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                  <a href="https://github.com/Shivam-4039/ResumeParser" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">View Code</a>
+                  <a href="https://resparse.netlify.app/" target="_blank" rel="noopener noreferrer" class="neon-button view-code-btn" style="margin-top: 0 !important; flex: 1; text-align: center;">Visit Site</a>
+                </div>
               </div>
-            </a>
-          </div>
+            </div>
+          </div> <!-- End slider-wrapper -->
         </div>
       </section>
 
@@ -88,7 +163,13 @@
         <div class="content">
           <h2>Initialize <br/> Connection</h2>
           <p>Let's build something epic together. Reach out.</p>
-          <button id="connect-btn" class="neon-button">Connect</button>
+          <div style="display: flex; gap: 1.5rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap;">
+            <a href="./assets/resume.docx" download="Shivam_Aditya_Singh_Resume.docx" class="neon-button" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.8rem; margin-top: 0;">
+              <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download Resume
+            </a>
+            <button id="connect-btn" class="neon-button" style="margin-top: 0;">Connect</button>
+          </div>
         </div>
       </section>
     </main>
