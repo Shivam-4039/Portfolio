@@ -1,261 +1,342 @@
-import './style.css';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass';
 
-// --- Scene, Camera, Renderer Setup ---
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
-// Add slight fog for depth perception fading into the void
-scene.fog = new THREE.FogExp2(0x000000, 0.02); 
+scene.fog = new THREE.FogExp2(0x000000, 0.016);
 
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+
 const renderer = new THREE.WebGLRenderer({
   canvas: document.querySelector('#bg'),
   antialias: true,
-  powerPreference: "high-performance",
+  powerPreference: 'high-performance',
 });
 
-renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+camera.position.set(0, 0, 38);
 
-// Start camera further back
-camera.position.set(0, 0, 40);
+const nodeCount = 90;
+const connectionDistance = 10;
+const nodePositions = new Float32Array(nodeCount * 3);
+const nodeColors = new Float32Array(nodeCount * 3);
+const nodeVelocities = [];
+const shirtBlue = new THREE.Color(0x7fa8d6);
+const mutedSlate = new THREE.Color(0x75869a);
 
-// --- Colors ---
-const NEON_GREEN = 0x39FF14;
+for (let i = 0; i < nodeCount; i++) {
+  nodePositions[i * 3] = (Math.random() - 0.5) * 72;
+  nodePositions[i * 3 + 1] = (Math.random() - 0.5) * 48;
+  nodePositions[i * 3 + 2] = (Math.random() - 0.5) * 38;
 
-// Multi-colored palette for stars and rings
-const starColors = [
-  new THREE.Color(0xffff00), // yellow
-  new THREE.Color(0x0088ff), // light blue
-  new THREE.Color(0xff0000), // red
-  new THREE.Color(0xff69b4), // pink
-  new THREE.Color(0xffffff)  // white
-];
+  const nodeColor = i % 3 === 0 ? shirtBlue : mutedSlate;
+  nodeColors[i * 3] = nodeColor.r;
+  nodeColors[i * 3 + 1] = nodeColor.g;
+  nodeColors[i * 3 + 2] = nodeColor.b;
 
-// --- Calming Concentric Hover Rings ---
-const ringsGroup = new THREE.Group();
-
-const ringMaterial = new THREE.MeshBasicMaterial({
-  color: new THREE.Color(0xffff00), // Initial color
-  transparent: true,
-  opacity: 0.5, // Soft, glowing but not overpowering
-});
-
-// Soft, minimalist thin hoops
-const outerRing = new THREE.Mesh(new THREE.TorusGeometry(11, 0.04, 16, 100), ringMaterial);
-const middleRing = new THREE.Mesh(new THREE.TorusGeometry(8, 0.04, 16, 100), ringMaterial);
-const innerRing = new THREE.Mesh(new THREE.TorusGeometry(5, 0.04, 16, 100), ringMaterial);
-
-// Give them beautiful initial offsets
-outerRing.rotation.x = Math.PI / 3;
-middleRing.rotation.y = Math.PI / 4;
-innerRing.rotation.x = -Math.PI / 6;
-
-ringsGroup.add(outerRing, middleRing, innerRing);
-scene.add(ringsGroup);
-
-// --- Starfield (2000 Particles) ---
-const particlesGeometry = new THREE.BufferGeometry();
-const particlesCount = 2000;
-const posArray = new Float32Array(particlesCount * 3);
-const colorsArray = new Float32Array(particlesCount * 3);
-
-// Create random particle distribution and colors
-for(let i = 0; i < particlesCount; i++) {
-  // Spread particles out along XYZ
-  posArray[i * 3] = (Math.random() - 0.5) * 150;
-  posArray[i * 3 + 1] = (Math.random() - 0.5) * 150;
-  posArray[i * 3 + 2] = (Math.random() - 0.5) * 150;
-  
-  // Apply random star color
-  const randColor = starColors[Math.floor(Math.random() * starColors.length)];
-  colorsArray[i * 3] = randColor.r;
-  colorsArray[i * 3 + 1] = randColor.g;
-  colorsArray[i * 3 + 2] = randColor.b;
+  nodeVelocities.push(new THREE.Vector3(
+    (Math.random() - 0.5) * 0.012,
+    (Math.random() - 0.5) * 0.012,
+    (Math.random() - 0.5) * 0.008
+  ));
 }
 
-particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
+const nodeGeometry = new THREE.BufferGeometry();
+nodeGeometry.setAttribute('position', new THREE.BufferAttribute(nodePositions, 3));
+nodeGeometry.setAttribute('color', new THREE.BufferAttribute(nodeColors, 3));
 
-const particlesMaterial = new THREE.PointsMaterial({
-  size: 0.15,
+const nodeMaterial = new THREE.PointsMaterial({
+  size: 0.16,
   vertexColors: true,
   transparent: true,
-  opacity: 0.8,
-  blending: THREE.AdditiveBlending
+  opacity: 0.88,
+  sizeAttenuation: true,
 });
 
-const particleMesh = new THREE.Points(particlesGeometry, particlesMaterial);
-scene.add(particleMesh);
+const constellation = new THREE.Points(nodeGeometry, nodeMaterial);
+scene.add(constellation);
 
-// --- Post-Processing (Bloom for Neon Glow) ---
-const renderScene = new RenderPass(scene, camera);
+const maxConnections = (nodeCount * (nodeCount - 1)) / 2;
+const linePositions = new Float32Array(maxConnections * 6);
+const lineColors = new Float32Array(maxConnections * 6);
 
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  1.5, // strength
-  0.4, // radius
-  0.85 // threshold
-);
+const lineGeometry = new THREE.BufferGeometry();
+lineGeometry.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+lineGeometry.setAttribute('color', new THREE.BufferAttribute(lineColors, 3));
 
-bloomPass.threshold = 0;
-bloomPass.strength = 1.6; // Emphasize the neon glow intensely
-bloomPass.radius = 0.5;
+const lineMaterial = new THREE.LineBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.20,
+  depthWrite: false,
+});
 
-const composer = new EffectComposer(renderer);
-composer.addPass(renderScene);
-composer.addPass(bloomPass);
+const connections = new THREE.LineSegments(lineGeometry, lineMaterial);
+scene.add(connections);
 
-// --- Mouse Interaction System ---
-let mouseX = 0;
-let mouseY = 0;
-let targetX = 0;
-let targetY = 0;
-
-const windowHalfX = window.innerWidth / 2;
-const windowHalfY = window.innerHeight / 2;
+let targetMouseX = 0;
+let targetMouseY = 0;
+let cursorNdcX = 0;
+let cursorNdcY = 0;
 
 document.addEventListener('mousemove', (event) => {
-  mouseX = (event.clientX - windowHalfX);
-  mouseY = (event.clientY - windowHalfY);
+  targetMouseX = event.clientX / window.innerWidth - 0.5;
+  targetMouseY = event.clientY / window.innerHeight - 0.5;
+  cursorNdcX = (event.clientX / window.innerWidth) * 2 - 1;
+  cursorNdcY = -(event.clientY / window.innerHeight) * 2 + 1;
 });
 
-// --- Scroll Mechanic ---
 function moveCamera() {
-  const t = document.body.getBoundingClientRect().top;
-
-  // Gently rotate rings on scroll instead of moving their physical Y position
-  ringsGroup.rotation.z += 0.005;
-
-  // Camera flies forward through the field.
-  // When t = 0 (top), Z is 40. As we scroll down, t is negative, Z decreases.
-  // By multiplying mostly by slightly large fractions, we can push deeply to Z=5 or so.
-  camera.position.z = 40 + t * 0.01;
-  camera.position.x = t * -0.0002;
-  camera.position.y = t * -0.0002;
+  const scrollOffset = document.body.getBoundingClientRect().top;
+  camera.position.z = 38 + scrollOffset * 0.003;
+  camera.position.x = scrollOffset * -0.00004;
+  camera.position.y = scrollOffset * -0.00004;
 }
 
-// Attach to scroll and call once for initial position
 document.body.onscroll = moveCamera;
 moveCamera();
 
-// --- Orbit Controls ---
-// Use standard OrbitControls logic but disable manual zooming
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableZoom = false; 
-controls.enablePan = false;
-controls.enableDamping = true; // adds smooth inertia
-
-// --- Window Resize Handler ---
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// --- Animation Loop ---
 const clock = new THREE.Clock();
-let baseRotationX = 0;
-let baseRotationY = 0;
+const nodeVectorA = new THREE.Vector3();
+const nodeVectorB = new THREE.Vector3();
+
+function updateConstellation(delta) {
+  for (let i = 0; i < nodeCount; i++) {
+    const offset = i * 3;
+    nodePositions[offset] += nodeVelocities[i].x * delta;
+    nodePositions[offset + 1] += nodeVelocities[i].y * delta;
+    nodePositions[offset + 2] += nodeVelocities[i].z * delta;
+
+    if (Math.abs(nodePositions[offset]) > 36) nodeVelocities[i].x *= -1;
+    if (Math.abs(nodePositions[offset + 1]) > 24) nodeVelocities[i].y *= -1;
+    if (Math.abs(nodePositions[offset + 2]) > 19) nodeVelocities[i].z *= -1;
+
+    const projectedNode = new THREE.Vector3(
+      nodePositions[offset],
+      nodePositions[offset + 1],
+      nodePositions[offset + 2]
+    )
+      .applyEuler(constellation.rotation)
+      .add(constellation.position)
+      .project(camera);
+
+    const cursorDistance = Math.hypot(
+      projectedNode.x - cursorNdcX,
+      projectedNode.y - cursorNdcY
+    );
+    const proximity = Math.max(0, 1 - cursorDistance / 0.22);
+    const baseColor = i % 3 === 0 ? shirtBlue : mutedSlate;
+    const nodeColor = baseColor.clone().lerp(shirtBlue, proximity);
+
+    nodeColors[offset] = nodeColor.r;
+    nodeColors[offset + 1] = nodeColor.g;
+    nodeColors[offset + 2] = nodeColor.b;
+  }
+
+  nodeGeometry.attributes.position.needsUpdate = true;
+  nodeGeometry.attributes.color.needsUpdate = true;
+
+  let vertexIndex = 0;
+  for (let i = 0; i < nodeCount; i++) {
+    nodeVectorA.set(
+      nodePositions[i * 3],
+      nodePositions[i * 3 + 1],
+      nodePositions[i * 3 + 2]
+    );
+
+    for (let j = i + 1; j < nodeCount; j++) {
+      nodeVectorB.set(
+        nodePositions[j * 3],
+        nodePositions[j * 3 + 1],
+        nodePositions[j * 3 + 2]
+      );
+
+      const distance = nodeVectorA.distanceTo(nodeVectorB);
+      if (distance > connectionDistance) continue;
+
+      const strength = 1 - distance / connectionDistance;
+      const projectedA = nodeVectorA.clone()
+        .applyEuler(constellation.rotation)
+        .add(constellation.position)
+        .project(camera);
+      const projectedB = nodeVectorB.clone()
+        .applyEuler(constellation.rotation)
+        .add(constellation.position)
+        .project(camera);
+      const proximityA = Math.max(0, 1 - Math.hypot(
+        projectedA.x - cursorNdcX,
+        projectedA.y - cursorNdcY
+      ) / 0.22);
+      const proximityB = Math.max(0, 1 - Math.hypot(
+        projectedB.x - cursorNdcX,
+        projectedB.y - cursorNdcY
+      ) / 0.22);
+      const reactiveStrength = Math.max(proximityA, proximityB);
+      const fadedColor = shirtBlue.clone().multiplyScalar(
+        strength * (0.7 + reactiveStrength * 0.55)
+      );
+
+      linePositions[vertexIndex] = nodeVectorA.x;
+      linePositions[vertexIndex + 1] = nodeVectorA.y;
+      linePositions[vertexIndex + 2] = nodeVectorA.z;
+      linePositions[vertexIndex + 3] = nodeVectorB.x;
+      linePositions[vertexIndex + 4] = nodeVectorB.y;
+      linePositions[vertexIndex + 5] = nodeVectorB.z;
+
+      for (let k = 0; k < 6; k += 3) {
+        lineColors[vertexIndex + k] = fadedColor.r;
+        lineColors[vertexIndex + k + 1] = fadedColor.g;
+        lineColors[vertexIndex + k + 2] = fadedColor.b;
+      }
+
+      vertexIndex += 6;
+    }
+  }
+
+  lineGeometry.setDrawRange(0, vertexIndex / 3);
+  lineGeometry.attributes.position.needsUpdate = true;
+  lineGeometry.attributes.color.needsUpdate = true;
+}
 
 function animate() {
   requestAnimationFrame(animate);
-  const elapsedTime = clock.getElapsedTime();
+  const delta = Math.min(clock.getDelta() * 60, 2);
 
-  // Perpetual base rotation
-  baseRotationY += 0.002;
-  baseRotationX += 0.001;
+  updateConstellation(delta);
 
-  // Calculate target rotation based on mouse position
-  // Reduce impact for subtlety
-  targetX = mouseX * 0.0005;
-  targetY = mouseY * 0.0005;
+  constellation.position.x += 0.008 * (targetMouseX * 0.8 - constellation.position.x);
+  constellation.position.y += 0.008 * (-targetMouseY * 0.8 - constellation.position.y);
+  connections.position.copy(constellation.position);
+  constellation.rotation.y = clock.getElapsedTime() * 0.002;
+  connections.rotation.copy(constellation.rotation);
 
-  // Elegant, serene autonomous rotations
-  outerRing.rotation.y += 0.001;
-  outerRing.rotation.z += 0.0005;
-  
-  middleRing.rotation.x += 0.0015;
-  middleRing.rotation.y += 0.001;
-  
-  innerRing.rotation.z -= 0.002;
-  innerRing.rotation.x -= 0.001;
-
-  // Extremely subtle LERP mouse sway (very smooth)
-  ringsGroup.rotation.y += 0.02 * (targetX - ringsGroup.rotation.y);
-  ringsGroup.rotation.x += 0.02 * (targetY - ringsGroup.rotation.x);
-
-  // Slow calming color fade over the starColors palette
-  const colorSpeed = 0.08; // Decreased dramatically for extremely subtle fading
-  const colorTime = elapsedTime * colorSpeed;
-  const currIndex = Math.floor(colorTime) % starColors.length;
-  const nextIndex = (currIndex + 1) % starColors.length;
-  const lerpAlpha = colorTime - Math.floor(colorTime);
-  
-  ringMaterial.color.copy(starColors[currIndex]).lerp(starColors[nextIndex], lerpAlpha);
-
-  // Particles perpetual rotation
-  particleMesh.rotation.y = -0.005 * elapsedTime;
-  
-  // Subtle mouse-based tilt translation for particles (Parallax)
-  const expectedParticleX = targetX * 10;
-  const expectedParticleY = -targetY * 10;
-  particleMesh.position.x += 0.02 * (expectedParticleX - particleMesh.position.x);
-  particleMesh.position.y += 0.02 * (expectedParticleY - particleMesh.position.y);
-
-  // Update controls
-  controls.update();
-
-  // Render via composer for Bloom effect (do not call renderer.render directly)
-  composer.render();
+  renderer.render(scene, camera);
 }
 
 animate();
 
-// --- Connect Modal Interaction Logic ---
 const connectBtn = document.getElementById('connect-btn');
 const connectModal = document.getElementById('connect-modal');
 const closeModalBtn = document.getElementById('close-modal-btn');
 const contactForm = document.getElementById('contact-form');
+const resumePreviewBtn = document.getElementById('resume-preview-btn');
+const resumeModal = document.getElementById('resume-modal');
+const closeResumeModalBtn = document.getElementById('close-resume-modal-btn');
+const closeResumeActionBtn = document.getElementById('close-resume-action-btn');
+const orthoRadPreviewBtn = document.getElementById('orthorad-preview-btn');
+const orthoRadModal = document.getElementById('orthorad-modal');
+const closeOrthoRadModalBtn = document.getElementById('close-orthorad-modal-btn');
+const closeOrthoRadActionBtn = document.getElementById('close-orthorad-action-btn');
 
-// Open Modal
 connectBtn.addEventListener('click', () => {
   connectModal.classList.remove('hidden');
 });
 
-// Close Modal via Button
 closeModalBtn.addEventListener('click', () => {
   connectModal.classList.add('hidden');
 });
 
-// Close Modal via Overlay Click
+resumePreviewBtn.addEventListener('click', () => {
+  resumeModal.classList.remove('hidden');
+});
+
+function closeResumePreview() {
+  resumeModal.classList.add('hidden');
+}
+
+closeResumeModalBtn.addEventListener('click', closeResumePreview);
+closeResumeActionBtn.addEventListener('click', closeResumePreview);
+
+orthoRadPreviewBtn.addEventListener('click', () => {
+  orthoRadModal.classList.remove('hidden');
+});
+
+function closeOrthoRadPreview() {
+  orthoRadModal.classList.add('hidden');
+}
+
+closeOrthoRadModalBtn.addEventListener('click', closeOrthoRadPreview);
+closeOrthoRadActionBtn.addEventListener('click', closeOrthoRadPreview);
+
 connectModal.addEventListener('click', (event) => {
   if (event.target === connectModal) {
     connectModal.classList.add('hidden');
   }
 });
 
-// Prevent form submission from reloading page (placeholder logic)
-contactForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  alert('Transmission Sent! (This is a placeholder action)');
-  connectModal.classList.add('hidden');
-  contactForm.reset();
+resumeModal.addEventListener('click', (event) => {
+  if (event.target === resumeModal) {
+    closeResumePreview();
+  }
 });
 
-// --- Mouse Wheel & Arrow Support for Horizontal Slider ---
+orthoRadModal.addEventListener('click', (event) => {
+  if (event.target === orthoRadModal) {
+    closeOrthoRadPreview();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  closeResumePreview();
+  closeOrthoRadPreview();
+  connectModal.classList.add('hidden');
+});
+
+contactForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+
+  const submitButton = document.getElementById('contact-submit-btn');
+  const statusText = document.getElementById('contact-status');
+  const formData = new FormData(contactForm);
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Sending...';
+  statusText.textContent = '';
+
+  fetch('https://formspree.io/f/mqpbbdgw', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+    },
+    body: formData,
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new Error('The transmission could not be delivered.');
+      }
+
+      statusText.textContent = 'Transmission received.';
+      contactForm.reset();
+    })
+    .catch((error) => {
+      statusText.textContent = error.message;
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Send Transmission';
+    });
+});
+
 const projectList = document.querySelector('.project-list');
+
 if (projectList) {
-  projectList.addEventListener('wheel', (evt) => {
-    if (evt.deltaY !== 0) {
-      evt.preventDefault();
-      projectList.scrollLeft += evt.deltaY;
+  projectList.addEventListener('wheel', (event) => {
+    if (event.deltaY !== 0) {
+      event.preventDefault();
+      projectList.scrollLeft += event.deltaY;
     }
   });
 }
@@ -265,12 +346,51 @@ const rightArrow = document.querySelector('.right-arrow');
 
 if (leftArrow && rightArrow && projectList) {
   leftArrow.addEventListener('click', () => {
-    // Scroll roughly 1 card width backward
-    projectList.scrollBy({ left: -360, behavior: 'smooth' }); 
+    projectList.scrollBy({ left: -360, behavior: 'smooth' });
   });
-  
+
   rightArrow.addEventListener('click', () => {
-    // Scroll roughly 1 card width forward
     projectList.scrollBy({ left: 360, behavior: 'smooth' });
   });
 }
+
+document.querySelectorAll('.project-card').forEach((card) => {
+  card.addEventListener('mousemove', (event) => {
+    const bounds = card.getBoundingClientRect();
+    const mouseX = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const mouseY = ((event.clientY - bounds.top) / bounds.height) * 100;
+    card.style.setProperty('--mouse-x', `${mouseX}%`);
+    card.style.setProperty('--mouse-y', `${mouseY}%`);
+  });
+
+  card.addEventListener('mouseleave', () => {
+    card.style.setProperty('--mouse-x', '50%');
+    card.style.setProperty('--mouse-y', '50%');
+  });
+});
+
+const revealTargets = document.querySelectorAll('.section, .project-card');
+
+if ('IntersectionObserver' in window) {
+  revealTargets.forEach((target) => target.classList.add('reveal-ready'));
+
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+
+      if (entry.target.classList.contains('project-card')) {
+        const cards = Array.from(document.querySelectorAll('.project-card'));
+        const index = cards.indexOf(entry.target);
+        entry.target.style.transitionDelay = `${index * 90}ms`;
+      }
+
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, {
+    threshold: 0.12,
+    rootMargin: '0px 0px -8% 0px',
+  });
+
+  revealTargets.forEach((target) => revealObserver.observe(target));
+} 
